@@ -38,13 +38,11 @@
     .scoreboard {
       display: flex;
       gap: 2rem;
-      margin-bottom: 1.5rem;
+      margin-bottom: 0.8rem;
       font-size: 1.1rem;
     }
 
-    .score-item {
-      text-align: center;
-    }
+    .score-item { text-align: center; }
 
     .score-item .label {
       font-size: 0.8rem;
@@ -61,6 +59,17 @@
     .score-x .value { color: #6c63ff; }
     .score-o .value { color: #e94eee; }
     .score-draw .value { color: #666; }
+
+    /* Round indicator */
+    .round-indicator {
+      font-size: 0.85rem;
+      color: #555;
+      margin-bottom: 1rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .round-indicator span { color: #e94eee; font-weight: 700; }
 
     /* Turn indicator */
     .turn-indicator {
@@ -125,7 +134,7 @@
       animation: glow 0.6s ease;
     }
 
-    /* Winning line overlay */
+    /* Win message */
     .win-message {
       font-size: 1.3rem;
       font-weight: 700;
@@ -138,10 +147,7 @@
     .win-message.draw { color: #888; }
 
     /* Buttons */
-    .buttons {
-      display: flex;
-      gap: 0.8rem;
-    }
+    .buttons { display: flex; gap: 0.8rem; }
 
     button {
       padding: 0.7rem 1.6rem;
@@ -243,12 +249,76 @@
 
     #game-screen { display: none; }
 
+    /* ── Match Winner Overlay ── */
+    #match-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 10, 26, 0.95);
+      z-index: 1000;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      animation: fadeIn 0.5s ease;
+    }
+
+    #match-overlay.visible {
+      display: flex;
+    }
+
+    .panda-container {
+      animation: pandaBounce 1s ease infinite;
+      margin-bottom: 1.5rem;
+    }
+
+    .champion-label {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 4px;
+      color: #facc15;
+      margin-bottom: 0.5rem;
+    }
+
+    .champion-name {
+      font-size: 2.8rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #facc15, #f97316);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+
+    .champion-subtitle {
+      color: #888;
+      font-size: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    #play-again-btn {
+      padding: 0.9rem 2.5rem;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #facc15, #f97316);
+      color: #1a1a2e;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    #play-again-btn:hover { transform: scale(1.08); }
+
+    @keyframes pandaBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-12px); }
+    }
+
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Animations */
     @keyframes pop {
       0% { transform: scale(0); opacity: 0; }
       60% { transform: scale(1.2); }
@@ -269,13 +339,14 @@
       width: 100%;
       height: 100%;
       pointer-events: none;
-      z-index: 999;
+      z-index: 1001;
     }
 
     @media (max-width: 400px) {
       .board { width: 280px; height: 280px; }
       .cell { font-size: 2.4rem; border-radius: 12px; }
       h1 { font-size: 2rem; }
+      .champion-name { font-size: 2rem; }
     }
   </style>
 </head>
@@ -285,7 +356,7 @@
   <!-- Name Entry Screen -->
   <div id="name-screen">
     <h1>Tic-Tac-Toe</h1>
-    <p class="subtitle">Enter your names and let the battle begin</p>
+    <p class="subtitle">Enter your names — Best of 3 rounds!</p>
     <div class="name-inputs">
       <div class="name-field">
         <span class="player-badge x-badge">X</span>
@@ -301,49 +372,94 @@
 
   <!-- Game Screen -->
   <div id="game-screen">
-  <h1>Tic-Tac-Toe</h1>
-  <p class="subtitle">Two players, one screen. May the best move win.</p>
+    <h1>Tic-Tac-Toe</h1>
+    <p class="subtitle">Best of 3 — first to 2 wins takes it all</p>
 
-  <div class="scoreboard">
-    <div class="score-item score-x">
-      <div class="label" id="label-x">Player X</div>
-      <div class="value" id="score-x">0</div>
+    <div class="scoreboard">
+      <div class="score-item score-x">
+        <div class="label" id="label-x">Player X</div>
+        <div class="value" id="score-x">0</div>
+      </div>
+      <div class="score-item score-draw">
+        <div class="label">Draws</div>
+        <div class="value" id="score-draw">0</div>
+      </div>
+      <div class="score-item score-o">
+        <div class="label" id="label-o">Player O</div>
+        <div class="value" id="score-o">0</div>
+      </div>
     </div>
-    <div class="score-item score-draw">
-      <div class="label">Draws</div>
-      <div class="value" id="score-draw">0</div>
+
+    <div class="round-indicator">Round <span id="round-num">1</span> of 3</div>
+
+    <div class="turn-indicator" id="turn-indicator">
+      <span class="x-turn">X's turn</span>
     </div>
-    <div class="score-item score-o">
-      <div class="label" id="label-o">Player O</div>
-      <div class="value" id="score-o">0</div>
+
+    <div class="board" id="board"></div>
+
+    <div class="win-message" id="win-message"></div>
+
+    <div class="buttons">
+      <button class="btn-primary" id="new-round">Next Round</button>
+      <button class="btn-secondary" id="reset-all">Restart Match</button>
     </div>
   </div>
 
-  <div class="turn-indicator" id="turn-indicator">
-    <span class="x-turn">X's turn</span>
+  <!-- Match Winner Overlay -->
+  <div id="match-overlay">
+    <div class="panda-container">
+      <svg width="140" height="140" viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg">
+        <!-- Ears -->
+        <circle cx="35" cy="30" r="22" fill="#1a1a2e"/>
+        <circle cx="105" cy="30" r="22" fill="#1a1a2e"/>
+        <circle cx="35" cy="30" r="14" fill="#333"/>
+        <circle cx="105" cy="30" r="14" fill="#333"/>
+        <!-- Face -->
+        <circle cx="70" cy="75" r="50" fill="#f0f0f0"/>
+        <!-- Eye patches -->
+        <ellipse cx="50" cy="65" rx="16" ry="14" fill="#1a1a2e" transform="rotate(-10 50 65)"/>
+        <ellipse cx="90" cy="65" rx="16" ry="14" fill="#1a1a2e" transform="rotate(10 90 65)"/>
+        <!-- Eyes -->
+        <circle cx="50" cy="65" r="7" fill="#fff"/>
+        <circle cx="90" cy="65" r="7" fill="#fff"/>
+        <circle cx="52" cy="64" r="4" fill="#1a1a2e"/>
+        <circle cx="92" cy="64" r="4" fill="#1a1a2e"/>
+        <!-- Eye sparkle -->
+        <circle cx="54" cy="62" r="1.5" fill="#fff"/>
+        <circle cx="94" cy="62" r="1.5" fill="#fff"/>
+        <!-- Nose -->
+        <ellipse cx="70" cy="82" rx="5" ry="3.5" fill="#1a1a2e"/>
+        <!-- Mouth -->
+        <path d="M63 88 Q70 96 77 88" fill="none" stroke="#1a1a2e" stroke-width="2" stroke-linecap="round"/>
+        <!-- Blush -->
+        <ellipse cx="40" cy="82" rx="8" ry="5" fill="#ff9999" opacity="0.35"/>
+        <ellipse cx="100" cy="82" rx="8" ry="5" fill="#ff9999" opacity="0.35"/>
+        <!-- Crown -->
+        <polygon points="50,28 55,15 62,24 70,8 78,24 85,15 90,28" fill="#facc15"/>
+        <circle cx="62" cy="22" r="2" fill="#f97316"/>
+        <circle cx="70" cy="14" r="2" fill="#e94eee"/>
+        <circle cx="78" cy="22" r="2" fill="#6c63ff"/>
+      </svg>
+    </div>
+    <div class="champion-label">Champion</div>
+    <div class="champion-name" id="champion-name"></div>
+    <div class="champion-subtitle" id="champion-subtitle"></div>
+    <button id="play-again-btn">Play Again</button>
   </div>
-
-  <div class="board" id="board"></div>
-
-  <div class="win-message" id="win-message"></div>
-
-  <div class="buttons">
-    <button class="btn-primary" id="new-round">New Round</button>
-    <button class="btn-secondary" id="reset-all">Reset Scores</button>
-  </div>
-  </div><!-- end game-screen -->
 
   <script>
     // ── Player Names ──
     let playerNames = { X: "Player X", O: "Player O" };
+    const MAX_WINS = 2;
 
     const nameScreen = document.getElementById("name-screen");
     const gameScreen = document.getElementById("game-screen");
+    const matchOverlay = document.getElementById("match-overlay");
     const nameXInput = document.getElementById("name-x");
     const nameOInput = document.getElementById("name-o");
     const startBtn = document.getElementById("start-btn");
-    const labelX = document.getElementById("label-x");
-    const labelO = document.getElementById("label-o");
+    const playAgainBtn = document.getElementById("play-again-btn");
 
     function startGame() {
       playerNames.X = nameXInput.value.trim() || "Player X";
@@ -351,30 +467,36 @@
       document.getElementById("label-x").textContent = playerNames.X;
       document.getElementById("label-o").textContent = playerNames.O;
       nameScreen.style.display = "none";
+      matchOverlay.classList.remove("visible");
       gameScreen.style.display = "flex";
       gameScreen.style.flexDirection = "column";
       gameScreen.style.alignItems = "center";
       gameScreen.style.justifyContent = "center";
       gameScreen.style.minHeight = "100vh";
-      updateTurn();
+      resetMatch();
     }
 
     startBtn.addEventListener("click", startGame);
     nameOInput.addEventListener("keydown", (e) => { if (e.key === "Enter") startGame(); });
-    nameXInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") nameOInput.focus();
+    nameXInput.addEventListener("keydown", (e) => { if (e.key === "Enter") nameOInput.focus(); });
+
+    playAgainBtn.addEventListener("click", () => {
+      matchOverlay.classList.remove("visible");
+      resetMatch();
     });
 
     // ── State ──
     let board = Array(9).fill(null);
     let currentPlayer = "X";
     let gameActive = true;
+    let matchOver = false;
     let scores = { X: 0, O: 0, draw: 0 };
+    let roundNumber = 1;
 
     const winPatterns = [
-      [0,1,2], [3,4,5], [6,7,8],  // rows
-      [0,3,6], [1,4,7], [2,5,8],  // cols
-      [0,4,8], [2,4,6]             // diagonals
+      [0,1,2], [3,4,5], [6,7,8],
+      [0,3,6], [1,4,7], [2,5,8],
+      [0,4,8], [2,4,6]
     ];
 
     // ── DOM ──
@@ -384,6 +506,8 @@
     const scoreXEl = document.getElementById("score-x");
     const scoreOEl = document.getElementById("score-o");
     const scoreDrawEl = document.getElementById("score-draw");
+    const roundNumEl = document.getElementById("round-num");
+    const newRoundBtn = document.getElementById("new-round");
 
     // Build cells
     for (let i = 0; i < 9; i++) {
@@ -397,7 +521,7 @@
     const cells = boardEl.querySelectorAll(".cell");
 
     function handleClick(index) {
-      if (!gameActive || board[index]) return;
+      if (!gameActive || board[index] || matchOver) return;
 
       board[index] = currentPlayer;
       const cell = cells[index];
@@ -410,19 +534,30 @@
         scores[currentPlayer]++;
         updateScores();
         highlightWin(winCombo);
-        winMsgEl.textContent = `${playerNames[currentPlayer]} wins!`;
-        winMsgEl.className = `win-message ${currentPlayer.toLowerCase()}-wins`;
         turnEl.innerHTML = "";
         cells.forEach(c => c.classList.add("game-over"));
-        fireConfetti();
+
+        // Check for match winner
+        if (scores[currentPlayer] >= MAX_WINS) {
+          winMsgEl.textContent = `${playerNames[currentPlayer]} wins the round!`;
+          winMsgEl.className = `win-message ${currentPlayer.toLowerCase()}-wins`;
+          matchOver = true;
+          newRoundBtn.style.display = "none";
+          // Show champion overlay after a short delay
+          setTimeout(() => showChampion(currentPlayer), 1200);
+        } else {
+          winMsgEl.textContent = `${playerNames[currentPlayer]} wins this round!`;
+          winMsgEl.className = `win-message ${currentPlayer.toLowerCase()}-wins`;
+          fireConfetti();
+        }
         return;
       }
 
-      if (board.every(cell => cell !== null)) {
+      if (board.every(c => c !== null)) {
         gameActive = false;
         scores.draw++;
         updateScores();
-        winMsgEl.textContent = "It's a draw!";
+        winMsgEl.textContent = "It's a draw! No one scores.";
         winMsgEl.className = "win-message draw";
         turnEl.innerHTML = "";
         return;
@@ -457,8 +592,22 @@
       scoreDrawEl.textContent = scores.draw;
     }
 
-    // ── New Round ──
-    document.getElementById("new-round").addEventListener("click", () => {
+    function showChampion(player) {
+      const name = playerNames[player];
+      document.getElementById("champion-name").textContent = name;
+      document.getElementById("champion-subtitle").textContent =
+        `Won ${scores[player]}–${scores[player === "X" ? "O" : "X"]} in ${roundNumber} rounds`;
+      matchOverlay.classList.add("visible");
+      fireConfetti();
+      // Fire a second wave
+      setTimeout(fireConfetti, 600);
+    }
+
+    // ── Next Round ──
+    newRoundBtn.addEventListener("click", () => {
+      if (matchOver) return;
+      roundNumber++;
+      roundNumEl.textContent = roundNumber;
       board = Array(9).fill(null);
       gameActive = true;
       currentPlayer = "X";
@@ -471,12 +620,27 @@
       updateTurn();
     });
 
-    // ── Reset All ──
-    document.getElementById("reset-all").addEventListener("click", () => {
+    // ── Restart Match ──
+    function resetMatch() {
       scores = { X: 0, O: 0, draw: 0 };
+      roundNumber = 1;
+      matchOver = false;
+      roundNumEl.textContent = 1;
+      newRoundBtn.style.display = "";
       updateScores();
-      document.getElementById("new-round").click();
-    });
+      board = Array(9).fill(null);
+      gameActive = true;
+      currentPlayer = "X";
+      winMsgEl.textContent = "";
+      winMsgEl.className = "win-message";
+      cells.forEach(c => {
+        c.innerHTML = "";
+        c.className = "cell";
+      });
+      updateTurn();
+    }
+
+    document.getElementById("reset-all").addEventListener("click", resetMatch);
 
     // ── Confetti ──
     const canvas = document.getElementById("confetti");
@@ -492,13 +656,12 @@
     resizeCanvas();
 
     function fireConfetti() {
-      particles = [];
       const colors = ["#6c63ff", "#e94eee", "#4ade80", "#facc15", "#f97316", "#06b6d4"];
       for (let i = 0; i < 120; i++) {
         particles.push({
-          x: canvas.width / 2 + (Math.random() - 0.5) * 200,
+          x: canvas.width / 2 + (Math.random() - 0.5) * 300,
           y: canvas.height / 2,
-          vx: (Math.random() - 0.5) * 16,
+          vx: (Math.random() - 0.5) * 18,
           vy: (Math.random() - 1) * 14 - 4,
           color: colors[Math.floor(Math.random() * colors.length)],
           size: Math.random() * 6 + 3,
